@@ -91,6 +91,42 @@ When the build succeeds, `build/picoclock.uf2` is generated.
 
 Timeouts and retry parameters (such as `WIFI_CONNECT_TIMEOUT_MS`, `NTP_TIMEOUT_MS`, `NTP_INITIAL_RETRY_DELAY_MS`, `EPD_BUSY_TIMEOUT_MS`, and `EPD_SPI_BAUDRATE`) are also configurable in `src/app_config.h` and can be overridden via compiler `-D` flags.
 
+### Post-Build Configuration (No Recompile Needed)
+
+Wi-Fi credentials, NTP server, timezone offset, resync intervals, full refresh interval, and 180° display rotation can be updated without rebuilding by writing a config blob to the dedicated last 4 KB Flash sector (`0x101FF000`). If the sector is erased or invalid, PicoClock falls back to the compile-time defaults from `src/app_config.h`.
+
+1. Copy `tools/config.example.json` to `config.json` and edit your settings (`config.json` and `config.uf2` are ignored by `.gitignore`).
+2. Generate a config UF2 using Python 3 (standard library only):
+
+   ```powershell
+   # Config-only UF2 (updates settings without erasing the firmware)
+   python tools/make_config_uf2.py --config config.json -o config.uf2
+
+   # Merged UF2 for one-shot initial flashing
+   python tools/make_config_uf2.py --config config.json --merge build/picoclock.uf2 -o picoclock-configured.uf2
+   ```
+
+   You can also pass CLI overrides directly (CLI options override values from `--config`):
+
+   ```powershell
+   python tools/make_config_uf2.py --ssid "MyWiFi" --password "MyPassword" --tz-offset 32400 --rotate-180 -o config.uf2
+   ```
+
+3. Connect the Pico W in **BOOTSEL** mode and copy `config.uf2` (or the merged UF2) to the `RPI-RP2` drive. Future firmware-only updates (`build/picoclock.uf2`) preserve the settings stored in the last Flash sector.
+
+#### Inspecting or Clearing the Config Sector
+
+```powershell
+# Inspect and verify CRC-32 (password is masked by default)
+python tools/make_config_uf2.py --inspect config.uf2
+
+# Include plaintext password in the output
+python tools/make_config_uf2.py --inspect config.uf2 --show-password
+
+# Generate an erased (all 0xFF) UF2 to revert to src/app_config.h defaults
+python tools/make_config_uf2.py --clear -o clear_config.uf2
+```
+
 ### Enabling UART / USB stdio for Debugging
 
 UART and USB stdio are disabled by default to minimize power consumption. To view `printf` debug output, enable either UART or USB stdio in `CMakeLists.txt` and rebuild.
@@ -145,13 +181,18 @@ UART and USB stdio are disabled by default to minimize power consumption. To vie
 ├── pico_sdk_import.cmake   # Pico SDK import script
 ├── lwipopts.h              # lwIP network stack configuration
 ├── LICENSE                 # Apache License 2.0
-└── src/                    # Application sources
-    ├── main.c              # Main application (RTC management & display update loop)
-    ├── app_config.h        # Wi-Fi / NTP / refresh interval settings
-    ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) driver
-    ├── graphics.h/.c       # 250×122 framebuffer drawing & fonts
-    ├── ntp_client.h/.c     # Wi-Fi connection & NTP time client
-    └── power_mgmt.h/.c     # Clock control & deep sleep power management
+├── src/                    # Application sources
+│   ├── main.c              # Main application (RTC management & display update loop)
+│   ├── app_config.h        # Compile-time default Wi-Fi / NTP / refresh interval settings
+│   ├── runtime_config.h/.c # Runtime config loader & validator from last Flash sector
+│   ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) driver
+│   ├── graphics.h/.c       # 250×122 framebuffer drawing & fonts
+│   ├── ntp_client.h/.c     # Wi-Fi connection & NTP time client
+│   └── power_mgmt.h/.c     # Clock control & deep sleep power management
+└── tools/                  # Host-side utilities
+    ├── make_config_uf2.py  # Config UF2 generator, merger, clearer, and inspector
+    ├── config.example.json # Example configuration JSON
+    └── test_make_config_uf2.py # Unit tests for make_config_uf2.py
 ```
 
 ## License

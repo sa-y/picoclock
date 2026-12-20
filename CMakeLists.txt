@@ -41,6 +41,7 @@ add_executable(picoclock
         src/graphics.c
         src/ntp_client.c
         src/power_mgmt.c
+        src/runtime_config.c
 )
 
 pico_set_program_name(picoclock "picoclock")

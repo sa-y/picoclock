@@ -91,6 +91,42 @@ cmake --build build
 
 タイムアウトやリトライ設定（`WIFI_CONNECT_TIMEOUT_MS`、`NTP_TIMEOUT_MS`、`NTP_INITIAL_RETRY_DELAY_MS`、`EPD_BUSY_TIMEOUT_MS`、`EPD_SPI_BAUDRATE` 等）も `src/app_config.h` に集約されており、コンパイラの `-D` オプションで上書き可能です。
 
+### ビルド後の設定変更（再コンパイル不要）
+
+Wi-Fi 認証情報・NTP サーバー・タイムゾーン・同期間隔・全画面更新間隔・画面 180° 回転は、再ビルドせずに Flash 末尾の専用 4 KB セクタ（`0x101FF000`）へ書き込むことで変更できます。未書き込みまたは無効なデータの場合は `src/app_config.h` のコンパイル時デフォルト値が使用されます。
+
+1. `tools/config.example.json` をコピーして `config.json` を作成し、内容を編集します（`config.json` や `config.uf2` は `.gitignore` 対象です）。
+2. Python 3（標準ライブラリのみ）で設定用 UF2 を生成します。
+
+   ```powershell
+   # 設定専用の UF2 を生成（アプリ本体を保持したまま設定だけ更新）
+   python tools/make_config_uf2.py --config config.json -o config.uf2
+
+   # 初回書き込み用にファームウェアと結合した UF2 を生成
+   python tools/make_config_uf2.py --config config.json --merge build/picoclock.uf2 -o picoclock-configured.uf2
+   ```
+
+   JSON ファイルを使わず CLI 引数のみで指定することもできます（`--config` と併用した場合は CLI 引数が優先されます）。
+
+   ```powershell
+   python tools/make_config_uf2.py --ssid "MyWiFi" --password "MyPassword" --tz-offset 32400 --rotate-180 -o config.uf2
+   ```
+
+3. Pico W を **BOOTSEL** モードで接続し、生成した `config.uf2`（または結合済み UF2）を `RPI-RP2` ドライブにコピーします。以降のファームウェア更新（`build/picoclock.uf2` のみの書き込み）でも末尾セクタの設定は保持されます。
+
+#### UF2 の確認とデフォルトへのリセット
+
+```powershell
+# 設定内容と CRC-32 を確認（パスワードはデフォルトでマスク表示）
+python tools/make_config_uf2.py --inspect config.uf2
+
+# パスワードも含めて表示
+python tools/make_config_uf2.py --inspect config.uf2 --show-password
+
+# 設定セクタを消去し、src/app_config.h のデフォルト値に戻す UF2 を生成
+python tools/make_config_uf2.py --clear -o clear_config.uf2
+```
+
 ### デバッグ用に UART / USB stdio を有効にしてビルドする
 
 省電力のため、デフォルトでは UART / USB の stdio 出力は無効になっています。`printf` によるデバッグログを確認したい場合は、`CMakeLists.txt` で UART または USB stdio を有効にしてビルドしてください。
@@ -145,13 +181,18 @@ cmake --build build
 ├── pico_sdk_import.cmake   # Pico SDK インポートスクリプト
 ├── lwipopts.h              # lwIP ネットワークスタック設定
 ├── LICENSE                 # Apache License 2.0
-└── src/                    # アプリケーションのソース
-    ├── main.c              # メイン処理（RTC 管理・画面更新ループ）
-    ├── app_config.h        # Wi-Fi / NTP / 更新間隔の設定
-    ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) ドライバ
-    ├── graphics.h/.c       # 250×122 フレームバッファ描画・フォント
-    ├── ntp_client.h/.c     # Wi-Fi 接続・NTP 時刻取得クライアント
-    └── power_mgmt.h/.c     # クロック制御・ディープスリープ省電力管理
+├── src/                    # アプリケーションのソース
+│   ├── main.c              # メイン処理（RTC 管理・画面更新ループ）
+│   ├── app_config.h        # Wi-Fi / NTP / 更新間隔のコンパイル時デフォルト設定
+│   ├── runtime_config.h/.c # Flash 末尾セクタからの実行時設定ロード・検証
+│   ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) ドライバ
+│   ├── graphics.h/.c       # 250×122 フレームバッファ描画・フォント
+│   ├── ntp_client.h/.c     # Wi-Fi 接続・NTP 時刻取得クライアント
+│   └── power_mgmt.h/.c     # クロック制御・ディープスリープ省電力管理
+└── tools/                  # ホスト側ユーティリティ
+    ├── make_config_uf2.py  # 設定 UF2 生成・結合・消去・検証スクリプト
+    ├── config.example.json # 設定 JSON のサンプル
+    └── test_make_config_uf2.py # make_config_uf2.py の単体テスト
 ```
 
 ## ライセンス

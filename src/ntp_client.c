@@ -1,5 +1,6 @@
 #include "ntp_client.h"
 #include "app_config.h"
+#include "runtime_config.h"
 
 #include <string.h>
 #include <time.h>
@@ -158,10 +159,11 @@ static void ntp_recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     return;
   }
 
+  const runtime_config_t *cfg = runtime_config_get();
   if (state != NULL && addr != NULL && !state->ntp_done &&
-      ip_addr_cmp(addr, &state->server_addr) && port == NTP_PORT) {
+      ip_addr_cmp(addr, &state->server_addr) && port == cfg->ntp_port) {
     datetime_t parsed = {0};
-    if (ntp_parse_response(p, state->tx_timestamp, TIMEZONE_OFFSET_S,
+    if (ntp_parse_response(p, state->tx_timestamp, cfg->timezone_offset_s,
                            &parsed)) {
       state->result = parsed;
       state->ntp_ok = true;
@@ -184,8 +186,9 @@ static bool ntp_resolve_server(ntp_state_t *state) {
   s_dns_token_idx = (s_dns_token_idx + 1) % NTP_MAX_ATTEMPTS;
   token->gen = s_dns_gen;
 
-  err_t err =
-      dns_gethostbyname(NTP_SERVER, &state->server_addr, ntp_dns_cb, token);
+  const runtime_config_t *cfg = runtime_config_get();
+  err_t err = dns_gethostbyname(cfg->ntp_server, &state->server_addr,
+                                ntp_dns_cb, token);
   if (err == ERR_OK) {
     state->dns_done = true;
     state->dns_ok = true;
@@ -231,7 +234,8 @@ static bool ntp_exchange_packet(ntp_state_t *state, datetime_t *out_dt) {
   memcpy(req + NTP_TRANSMIT_TS_OFFSET, state->tx_timestamp,
          sizeof(state->tx_timestamp));
 
-  err_t err = udp_sendto(state->pcb, p, &state->server_addr, NTP_PORT);
+  const runtime_config_t *cfg = runtime_config_get();
+  err_t err = udp_sendto(state->pcb, p, &state->server_addr, cfg->ntp_port);
   pbuf_free(p);
   cyw43_arch_lwip_end();
 
@@ -280,8 +284,13 @@ bool ntp_sync_datetime(datetime_t *out_dt) {
 
   cyw43_arch_enable_sta_mode();
 
-  int rc = cyw43_arch_wifi_connect_timeout_ms(WIFI_SSID, WIFI_PASSWORD,
-                                              WIFI_AUTH,
+  const runtime_config_t *cfg = runtime_config_get();
+  const char *wifi_password =
+      (cfg->wifi_auth == CYW43_AUTH_OPEN && cfg->wifi_password[0] == '\0')
+          ? NULL
+          : cfg->wifi_password;
+  int rc = cyw43_arch_wifi_connect_timeout_ms(cfg->wifi_ssid, wifi_password,
+                                              cfg->wifi_auth,
                                               WIFI_CONNECT_TIMEOUT_MS);
   if (rc != 0) {
     cyw43_arch_deinit();

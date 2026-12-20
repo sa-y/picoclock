@@ -8,6 +8,7 @@
 #include "graphics.h"
 #include "ntp_client.h"
 #include "power_mgmt.h"
+#include "runtime_config.h"
 
 _Static_assert(
     FULL_REFRESH_INTERVAL_MINUTES > 0 &&
@@ -106,7 +107,8 @@ static bool apply_rtc_datetime(datetime_t *dt) {
 }
 
 static bool should_full_refresh(const datetime_t *dt) {
-  return (dt->min % FULL_REFRESH_INTERVAL_MINUTES) == 0;
+  const uint16_t interval = runtime_config_get()->full_refresh_interval_minutes;
+  return (dt->min % interval) == 0;
 }
 
 static void update_clock_display(clock_state_t *state, const datetime_t *dt,
@@ -137,17 +139,19 @@ static void resync_ntp_if_due(clock_state_t *state) {
     return;
   }
 
+  const runtime_config_t *cfg = runtime_config_get();
+  const int resync_minutes = (int)cfg->ntp_resync_minutes;
   datetime_t synced = {0};
   if (!sync_ntp_datetime(&synced) || !apply_rtc_datetime(&synced)) {
-    int retry = NTP_RESYNC_RETRY_MINUTES;
-    if (retry > NTP_RESYNC_MINUTES) {
-      retry = NTP_RESYNC_MINUTES;
+    int retry = (int)cfg->ntp_resync_retry_minutes;
+    if (retry > resync_minutes) {
+      retry = resync_minutes;
     }
     state->minutes_until_resync = retry > 0 ? retry : 1;
     return;
   }
 
-  state->minutes_until_resync = NTP_RESYNC_MINUTES;
+  state->minutes_until_resync = resync_minutes;
   if (!is_same_minute(&synced, &state->last_displayed)) {
     update_clock_display(state, &synced, false);
   }
@@ -157,6 +161,9 @@ int main(void) {
 #if LIB_PICO_STDIO_UART || LIB_PICO_STDIO_USB
   stdio_init_all();
 #endif
+  runtime_config_init();
+  const runtime_config_t *cfg = runtime_config_get();
+  s_canvas.rotate_180 = cfg->epd_rotate_180;
   power_init();
   rtc_init();
 
@@ -179,7 +186,7 @@ int main(void) {
   clock_state_t state = {
       .last_displayed = now,
       .needs_full_refresh = false,
-      .minutes_until_resync = NTP_RESYNC_MINUTES,
+      .minutes_until_resync = (int)cfg->ntp_resync_minutes,
   };
   update_clock_display(&state, &now, true);
 

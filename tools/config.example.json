@@ -1,0 +1,12 @@
+{
+  "wifi_ssid": "YOUR_WIFI_SSID",
+  "wifi_password": "YOUR_WIFI_PASSWORD",
+  "wifi_auth": "WPA2_AES_PSK",
+  "ntp_server": "ntp.nict.jp",
+  "ntp_port": 123,
+  "timezone_offset_s": 32400,
+  "ntp_resync_minutes": 360,
+  "ntp_resync_retry_minutes": 15,
+  "full_refresh_interval_minutes": 60,
+  "epd_rotate_180": false
+}

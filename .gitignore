@@ -16,3 +16,11 @@ Thumbs.db
 *.swp
 *~
 
+# Local runtime configuration & generated config UF2s
+config.json
+*.config.json
+tools/config.json
+config.uf2
+*-configured.uf2
+clear_config.uf2
+
