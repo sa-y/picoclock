@@ -8,34 +8,18 @@ Raspberry Pi Pico W と Waveshare 2.13 インチ e-Paper ディスプレイを�
 
 ## 主な機能
 
-- **Wi-Fi + NTP 時刻同期**: 起動時および一定間隔（デフォルト 6時間ごと）で NTP サーバーと時刻を同期します。同期完了後は Wi-Fi を切断します。
-- **見やすい横向きレイアウト（250×122）**:
-  - 日付: 左上に西暦で日付を表示(`yyyy/mm/dd` 形式)
-  - 時刻: 7セグ風フォントで時刻を表示(`HH:MM` 形式)
-- **低チラつき・焼き付き対策**:
-  - 毎分の更新には e-Paper ディスプレイの **部分更新** を使用し、画面反転のチラつきを抑えます。
-  - 焼き付き防止のため、毎時0分（デフォルト 60分間隔、30分に設定すると毎時0分・30分）に **全画面更新** を行います。
-  - 更新後はディスプレイをディープスリープ状態にします。
-- **省電力動作**:
-  - 未使用の USB / ADC クロックおよび `PLL_USB` を停止しています（USB / UART stdio 無効）。
-  - 通常時は 12 MHz XOSC（`PLL_SYS` 停止）で動作し、Wi-Fi / NTP 通信時のみ 125 MHz に切り替えます。
-  - 毎分の更新待ちや e-Paper の処理待ち中は RP2040 をディープスリープさせて待機します。
+- **Wi-Fi + NTP 時刻同期**: 起動時および定期的に Wi-Fi 経由で NTP サーバーと時刻を同期し、完了後は Wi-Fi を切断します。
+- **横向きデジタル表示**: 日付（`yyyy/mm/dd`）と大きな 7 セグ風フォントの時刻（`HH:MM`）を表示します。
+- **低チラつき・焼き付き対策**: 毎分の部分更新と定期的な全画面更新を組み合わせ、更新後はディスプレイをディープスリープ状態にします。
+- **省電力動作**: 未使用クロックを停止し、待機中は RP2040 のディープスリープを活用します。
+
+動作仕様・各種定数・省電力設計の詳細は OKF 知識ベース [okf/index.md](okf/index.md) を参照してください。
 
 ## 必要なハードウェア
-
 - **Raspberry Pi Pico W**
-- **Waveshare Pico-ePaper-2.13**（V4 / SSD1680、250×122、白黒、HAT 型）
+- **Waveshare Pico-ePaper-2.13**（V4 / SSD1680、HAT 型）
 
-### ピン配置（Waveshare Pico-ePaper-2.13 HAT 標準）
-
-| Pico GPIO | 信号 | 説明 |
-| :--- | :--- | :--- |
-| `GP8` | `DC` | Data / Command 切り替え |
-| `GP9` | `CS` | SPI チップセレクト |
-| `GP10` | `CLK` | SPI1 クロック（SCK） |
-| `GP11` | `MOSI` | SPI1 データ出力（DIN） |
-| `GP12` | `RST` | リセット |
-| `GP13` | `BUSY` | ビジー状態入力 |
+Waveshare Pico-ePaper-2.13 HAT 標準ピン配置（SPI1）を使用します。ピン配置および SPI 設定の詳細は [epd-ssd1680-driver-api.md](okf/api-specs/epd-ssd1680-driver-api.md) を参照してください。
 
 ## 開発環境・前提条件
 
@@ -76,24 +60,13 @@ cmake --build build
 
 ## カスタマイズ
 
-### 設定変更（`src/app_config.h`）
+### コンパイル時設定（`src/app_config.h`）
 
-| マクロ名 | デフォルト値 | 説明 |
-| :--- | :--- | :--- |
-| `WIFI_AUTH` | `CYW43_AUTH_WPA2_AES_PSK` | Wi-Fi の認証方式 |
-| `NTP_SERVER` | `"ntp.nict.jp"` | 参照する NTP サーバー |
-| `NTP_PORT` | `123` | NTP サーバーのポート番号 |
-| `TIMEZONE_OFFSET_S` | `9 * 3600` | タイムゾーンのオフセット（秒）。初期値は JST（UTC+9） |
-| `NTP_RESYNC_MINUTES` | `360` | NTP 再同期の間隔（分） |
-| `NTP_RESYNC_RETRY_MINUTES` | `15` | NTP 再同期失敗時のリトライ間隔（分） |
-| `FULL_REFRESH_INTERVAL_MINUTES` | `60` | 毎時0分を基準とした全画面更新の間隔（分、60の約数を指定。例: `60`=毎時0分、`30`=毎時0分・30分） |
-| `EPD_ROTATE_180` | `0` | ディスプレイを上下逆向きに取り付ける場合は `1` に設定 |
-
-タイムアウトやリトライ設定（`WIFI_CONNECT_TIMEOUT_MS`、`NTP_TIMEOUT_MS`、`NTP_INITIAL_RETRY_DELAY_MS`、`EPD_BUSY_TIMEOUT_MS`、`EPD_SPI_BAUDRATE` 等）も `src/app_config.h` に集約されており、コンパイラの `-D` オプションで上書き可能です。
+Wi-Fi・NTP・全画面更新間隔・画面回転・タイムアウト・SPI 設定のデフォルト値は `src/app_config.h` の編集（またはガード付きマクロへのコンパイラ `-D` フラグ指定）で変更できます。全マクロ一覧・デフォルト値・制約は [compile-time-config-macro-convention.md](okf/conventions/compile-time-config-macro-convention.md) および [runtime-config-model.md](okf/data-models/runtime-config-model.md) を参照してください。
 
 ### ビルド後の設定変更（再コンパイル不要）
 
-Wi-Fi 認証情報・NTP サーバー・タイムゾーン・同期間隔・全画面更新間隔・画面 180° 回転は、再ビルドせずに Flash 末尾の専用 4 KB セクタ（`0x101FF000`）へ書き込むことで変更できます。未書き込みまたは無効なデータの場合は `src/app_config.h` のコンパイル時デフォルト値が使用されます。
+専用 Flash セクタへ設定用 UF2 を書き込むことで、再ビルドせずに実行時設定を変更できます。バイナリ構造・設定可能項目・検証ルール・フォールバック動作の詳細は [runtime-config-blob.md](okf/data-models/runtime-config-blob.md) および [runtime-config-validation-and-fallback.md](okf/domain-rules/runtime-config-validation-and-fallback.md) を参照してください。
 
 1. `tools/config.example.json` をコピーして `config.json` を作成し、内容を編集します（`config.json` や `config.uf2` は `.gitignore` 対象です）。
 2. Python 3（標準ライブラリのみ）で設定用 UF2 を生成します。
@@ -168,10 +141,15 @@ python tools/make_config_uf2.py --clear -o clear_config.uf2
 3. Pico W を PC に USB 接続し、認識された仮想シリアルポート（Windows では `COMx`、Linux では `/dev/ttyACM0`、macOS では `/dev/cu.usbmodem*` 等）をシリアルターミナルで開きます。
 
 > **注意**:
-> - `GP0` / `GP1` は e-Paper HAT の使用ピン（`GP8`〜`GP13`）と競合しません。
-> - **UART stdio** 有効時は、ディープスリープを維持したまま 12 MHz / 125 MHz のクロック切替時およびスリープ前に `power_mgmt` が自動で送信完了待ちとボーレート再設定を行います。
-> - **USB stdio** 有効時は、USB CDC 接続を維持するため `power_mgmt` が自動で `PLL_USB` / `clk_usb` の停止とディープスリープ時のクロックゲーティングを無効化し、通常の WFI 待機になります。
+> - `GP0` / `GP1` は e-Paper HAT の使用ピンと競合しません。
 > - デバッグ完了後は省電力動作に戻すため、`pico_enable_stdio_uart` / `pico_enable_stdio_usb` ともに `0` に戻してください。
+> - 各 stdio モードにおけるクロック制御・ボーレート再設定・ディープスリープの内部挙動は [stdio-conditional-compilation-convention.md](okf/conventions/stdio-conditional-compilation-convention.md) を参照してください。
+
+## 仕様ドキュメント
+
+データモデル・ドメインルール・API 仕様・設計判断・規約の正本は、Open Knowledge Format（OKF）知識ベースで管理しています。
+
+- [okf/index.md](okf/index.md)
 
 ## ファイル構成
 
@@ -181,14 +159,8 @@ python tools/make_config_uf2.py --clear -o clear_config.uf2
 ├── pico_sdk_import.cmake   # Pico SDK インポートスクリプト
 ├── lwipopts.h              # lwIP ネットワークスタック設定
 ├── LICENSE                 # Apache License 2.0
-├── src/                    # アプリケーションのソース
-│   ├── main.c              # メイン処理（RTC 管理・画面更新ループ）
-│   ├── app_config.h        # Wi-Fi / NTP / 更新間隔のコンパイル時デフォルト設定
-│   ├── runtime_config.h/.c # Flash 末尾セクタからの実行時設定ロード・検証
-│   ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) ドライバ
-│   ├── graphics.h/.c       # 250×122 フレームバッファ描画・フォント
-│   ├── ntp_client.h/.c     # Wi-Fi 接続・NTP 時刻取得クライアント
-│   └── power_mgmt.h/.c     # クロック制御・ディープスリープ省電力管理
+├── src/                    # ファームウェアのソース（ファイル別の仕様は okf/index.md を参照）
+├── okf/                    # Open Knowledge Format (OKF) 仕様知識ベース
 └── tools/                  # ホスト側ユーティリティ
     ├── make_config_uf2.py  # 設定 UF2 生成・結合・消去・検証スクリプト
     ├── config.example.json # 設定 JSON のサンプル

@@ -8,34 +8,19 @@ On startup, it fetches the current time from an NTP server over Wi-Fi, then upda
 
 ## Features
 
-- **Wi-Fi + NTP Time Sync**: Syncs the time with an NTP server on startup and periodically (every 6 hours by default). Disconnects Wi-Fi immediately after syncing.
-- **Clean Landscape Layout (250×122)**:
-  - Date: Displayed in the top-left corner (`yyyy/mm/dd` format)
-  - Time: Displayed in a large 7-segment-style font (`HH:MM` format)
-- **Low-Flicker & Burn-In Prevention**:
-  - Uses **partial refresh** for minute-by-minute updates to avoid full-screen flashing.
-  - Performs a **full refresh** on fixed clock minutes aligned to the top of the hour (at `:00` every hour by default, or `:00`/`:30` when set to `30`) to clear ghosting and prevent burn-in.
-  - Puts the e-Paper controller into deep sleep after every update.
-- **Power Management**:
-  - Disables unused USB/ADC peripheral clocks and powers down `PLL_USB` permanently (USB/UART stdio disabled).
-  - Runs at 12 MHz XOSC (`PLL_SYS` off) during normal operation, switching to 125 MHz only during Wi-Fi/NTP communication.
-  - Puts the RP2040 into deep sleep while waiting for the next minute RTC alarm or e-Paper BUSY signal.
+- **Wi-Fi + NTP Time Sync**: Syncs the time with an NTP server on startup and periodically over Wi-Fi, then disconnects immediately after syncing.
+- **Landscape Display**: Shows the date (`yyyy/mm/dd`) and a large 7-segment-style clock (`HH:MM`).
+- **Low-Flicker & Burn-In Prevention**: Combines minute-by-minute partial refreshes with periodic full refreshes and puts the display to deep sleep after each update.
+- **Power Management**: Minimizes active clocks and uses RP2040 deep sleep between updates.
+
+For detailed behavior, timing constants, and power-management design, see the OKF knowledge base at [okf/index.md](okf/index.md) (in Japanese).
 
 ## Hardware Requirements
 
 - **Raspberry Pi Pico W**
-- **Waveshare Pico-ePaper-2.13** (V4 / SSD1680, 250×122, black & white, HAT form factor)
+- **Waveshare Pico-ePaper-2.13** (V4 / SSD1680, HAT form factor)
 
-### Pinout (Waveshare Pico-ePaper-2.13 HAT Standard)
-
-| Pico GPIO | Signal | Description |
-| :--- | :--- | :--- |
-| `GP8` | `DC` | Data / Command selection |
-| `GP9` | `CS` | SPI chip select |
-| `GP10` | `CLK` | SPI1 clock (SCK) |
-| `GP11` | `MOSI` | SPI1 data out (DIN) |
-| `GP12` | `RST` | Reset |
-| `GP13` | `BUSY` | Busy status input |
+Uses the standard Waveshare Pico-ePaper-2.13 HAT pinout (SPI1). See [epd-ssd1680-driver-api.md](okf/api-specs/epd-ssd1680-driver-api.md) for the full pin mapping and SPI configuration.
 
 ## Prerequisites
 
@@ -76,24 +61,13 @@ When the build succeeds, `build/picoclock.uf2` is generated.
 
 ## Customization
 
-### Configuration (`src/app_config.h`)
+### Compile-Time Configuration (`src/app_config.h`)
 
-| Macro | Default Value | Description |
-| :--- | :--- | :--- |
-| `WIFI_AUTH` | `CYW43_AUTH_WPA2_AES_PSK` | Wi-Fi authentication type |
-| `NTP_SERVER` | `"ntp.nict.jp"` | NTP server hostname |
-| `NTP_PORT` | `123` | NTP server port |
-| `TIMEZONE_OFFSET_S` | `9 * 3600` | Timezone offset in seconds (default: JST, UTC+9) |
-| `NTP_RESYNC_MINUTES` | `360` | NTP resync interval in minutes |
-| `NTP_RESYNC_RETRY_MINUTES` | `15` | NTP retry interval in minutes after a resync failure |
-| `FULL_REFRESH_INTERVAL_MINUTES` | `60` | Full e-Paper refresh interval in minutes aligned to `:00` (must be a divisor of 60, e.g. `60` = `:00`, `30` = `:00`/`:30`) |
-| `EPD_ROTATE_180` | `0` | Set to `1` if you mount the display upside-down |
-
-Timeouts and retry parameters (such as `WIFI_CONNECT_TIMEOUT_MS`, `NTP_TIMEOUT_MS`, `NTP_INITIAL_RETRY_DELAY_MS`, `EPD_BUSY_TIMEOUT_MS`, and `EPD_SPI_BAUDRATE`) are also configurable in `src/app_config.h` and can be overridden via compiler `-D` flags.
+Edit `src/app_config.h` (or override guarded macros via compiler `-D` flags) to customize Wi-Fi, NTP, refresh interval, display rotation, timeout, and SPI defaults. See [compile-time-config-macro-convention.md](okf/conventions/compile-time-config-macro-convention.md) and [runtime-config-model.md](okf/data-models/runtime-config-model.md) for the complete list of macros, default values, and constraints.
 
 ### Post-Build Configuration (No Recompile Needed)
 
-Wi-Fi credentials, NTP server, timezone offset, resync intervals, full refresh interval, and 180° display rotation can be updated without rebuilding by writing a config blob to the dedicated last 4 KB Flash sector (`0x101FF000`). If the sector is erased or invalid, PicoClock falls back to the compile-time defaults from `src/app_config.h`.
+Runtime settings can be updated without rebuilding by writing a config UF2 to the dedicated Flash sector. For the binary layout, configurable fields, validation rules, and fallback behavior, see [runtime-config-blob.md](okf/data-models/runtime-config-blob.md) and [runtime-config-validation-and-fallback.md](okf/domain-rules/runtime-config-validation-and-fallback.md).
 
 1. Copy `tools/config.example.json` to `config.json` and edit your settings (`config.json` and `config.uf2` are ignored by `.gitignore`).
 2. Generate a config UF2 using Python 3 (standard library only):
@@ -168,10 +142,15 @@ UART and USB stdio are disabled by default to minimize power consumption. To vie
 3. Connect the Pico W to your PC via USB and open the virtual serial port (e.g., `COMx` on Windows, `/dev/ttyACM0` on Linux, or `/dev/cu.usbmodem*` on macOS) in a serial terminal.
 
 > **Notes**:
-> - `GP0` / `GP1` do not conflict with the e-Paper HAT pins (`GP8`–`GP13`).
-> - When **UART stdio** is enabled, `power_mgmt` automatically flushes pending TX data and reconfigures the UART baud rate across 12 MHz / 125 MHz clock transitions, while keeping deep sleep active.
-> - When **USB stdio** is enabled, `power_mgmt` automatically keeps `PLL_USB` / `clk_usb` running and uses regular WFI instead of deep-sleep clock gating so the USB CDC connection stays alive.
+> - `GP0` / `GP1` do not conflict with the e-Paper HAT pins.
 > - Set both `pico_enable_stdio_uart` and `pico_enable_stdio_usb` back to `0` after debugging for minimum power consumption.
+> - For how each stdio mode affects clocks, baud-rate handling, and deep sleep, see [stdio-conditional-compilation-convention.md](okf/conventions/stdio-conditional-compilation-convention.md).
+
+## Technical Specification
+
+Data models, domain rules, API specifications, architecture decisions, and coding conventions are maintained as the single source of truth in the Open Knowledge Format (OKF) knowledge base:
+
+- [okf/index.md](okf/index.md) (written in Japanese)
 
 ## Project Structure
 
@@ -181,14 +160,8 @@ UART and USB stdio are disabled by default to minimize power consumption. To vie
 ├── pico_sdk_import.cmake   # Pico SDK import script
 ├── lwipopts.h              # lwIP network stack configuration
 ├── LICENSE                 # Apache License 2.0
-├── src/                    # Application sources
-│   ├── main.c              # Main application (RTC management & display update loop)
-│   ├── app_config.h        # Compile-time default Wi-Fi / NTP / refresh interval settings
-│   ├── runtime_config.h/.c # Runtime config loader & validator from last Flash sector
-│   ├── epd_ssd1680.h/.c    # Waveshare Pico-ePaper-2.13 (SSD1680) driver
-│   ├── graphics.h/.c       # 250×122 framebuffer drawing & fonts
-│   ├── ntp_client.h/.c     # Wi-Fi connection & NTP time client
-│   └── power_mgmt.h/.c     # Clock control & deep sleep power management
+├── src/                    # Firmware sources (see okf/index.md for per-file specs)
+├── okf/                    # Open Knowledge Format (OKF) specification knowledge base
 └── tools/                  # Host-side utilities
     ├── make_config_uf2.py  # Config UF2 generator, merger, clearer, and inspector
     ├── config.example.json # Example configuration JSON
