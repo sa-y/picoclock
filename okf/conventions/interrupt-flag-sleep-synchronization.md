@@ -22,10 +22,10 @@ RP2040 の `SLEEPDEEP` + `__wfi()` 待機において、フラグ検査からス
 2. `while (!*flag)` ループ内で以下を実行する。
    - `uint32_t irq_state = save_and_disable_interrupts();`
    - `if (!*flag)` を再検査する。
-   - 偽（未完了）の場合のみ、`sleep_en0` / `sleep_en1` / `scb_hw->scr` を退避し、クロックマスクと `M0PLUS_SCR_SLEEPDEEP_BITS` を設定して `__wfi()` を実行、復帰直後にレジスタを復元する。
+   - `*flag` が偽（未完了）の場合のみ、`sleep_en0` / `sleep_en1` / `scb_hw->scr` を退避し、クロックマスクと `M0PLUS_SCR_SLEEPDEEP_BITS` を設定して `__wfi()` を実行、復帰直後にレジスタを復元する。
    - `restore_interrupts(irq_state);`
 
-> 割り込み禁止中に発生した有効割り込みは NVIC にペンディングされ、`__wfi()` を即座に解除するため、取りこぼしが発生しない。
+> 割り込み禁止中に発生した有効な割り込みは NVIC に保留（ペンディング）され、`__wfi()` を即座に解除するため、取りこぼしが発生しない。
 
 ### 3. レベル割り込みの自己無効化と ACK
 `GPIO_IRQ_LEVEL_LOW` を使う `epd_busy_irq_handler()` では、ハンドラ内で**必ず**以下を行う。

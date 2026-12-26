@@ -29,7 +29,7 @@ source_files: [src/app_config.h, src/epd_ssd1680.h, src/main.c, src/runtime_conf
 | `NTP_RESYNC_MINUTES` | `360` | 可 (`#ifndef`) | 定期再同期間隔（分） |
 | `NTP_RESYNC_RETRY_MINUTES` | `15` | 可 (`#ifndef`) | 定期再同期失敗時の再試行間隔（分） |
 | `FULL_REFRESH_INTERVAL_MINUTES` | `60` | 可 (`#ifndef`) | 全画面更新間隔（分、60 の約数） |
-| `EPD_ROTATE_180` | `0` | 可 (`#ifndef`) | 180° 上下反転表示フラグ（`0`/`1`） |
+| `EPD_ROTATE_180` | `0` | 可 (`#ifndef`) | 180° 回転表示フラグ（`0`/`1`） |
 | `EPD_SPI_BAUDRATE` | `(4 * 1000 * 1000)` | 可 (`#ifndef`) | SPI1 ボーレート（bps） |
 | `EPD_BUSY_TIMEOUT_MS` | `10000` | 可 (`#ifndef`) | BUSY 待機タイムアウト（ミリ秒） |
 

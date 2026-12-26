@@ -21,7 +21,7 @@ Raspberry Pi Pico W の CYW43439 Wi-Fi と lwIP（`pico_cyw43_arch_lwip_threadsa
   4. 成否に関わらず `cyw43_arch_deinit()` を呼び出して Wi-Fi ハードウェアを終了する。
 - **戻り値**: 同期成功時 `true`（`out_dt` にローカル時刻を格納）、失敗時 `false`（`out_dt` は未変更）。
 - **設定参照**: `runtime_config_get()` から `wifi_ssid`, `wifi_password`, `wifi_auth`, `ntp_server`, `ntp_port`, `timezone_offset_s` を取得する。
-- **注意**: この関数自体は RP2040 のシステムクロックを変更しない。呼び出し側（`src/main.c`）で事前に 125 MHz へ昇圧し、復帰後に 12 MHz へ戻す必要がある。
+- **注意**: この関数自体は RP2040 のシステムクロックを変更しない。呼び出し側（`src/main.c`）で事前に 125 MHz へ引き上げ、復帰後に 12 MHz へ戻す必要がある。
 
 ## 内部処理と lwIP スレッドセーフ境界
 バックグラウンド割り込みコンテキストの lwIP と排他制御するため、lwIP API および共有状態 `s_ntp_state` の操作はすべて `cyw43_arch_lwip_begin()` 〜 `cyw43_arch_lwip_end()` で保護される。

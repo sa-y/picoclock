@@ -28,7 +28,7 @@ source_files: [src/ntp_client.c]
 | :--- | :--- | :--- |
 | 重複受信防止 | `!state->ntp_done` | 最初の有効応答のみを採用 |
 | 送信元 IP / ポート | `ip_addr_cmp(addr, &state->server_addr)` かつ `port == cfg->ntp_port` | 問い合わせ先サーバー以外を排除 |
-| パケット長 | `p->tot_len >= 48` (`NTP_MSG_LEN`) | 短縮パケット排除 |
+| パケット長 | `p->tot_len >= 48` (`NTP_MSG_LEN`) | 長さ不足のパケットを排除 |
 | Leap Indicator (`LI`) | `(b0 >> 6) & 0x03 != 3` (`NTP_LI_UNSYNC`) | 未同期サーバーを排除 |
 | Mode | `b0 & 0x07 == 4` (`NTP_MODE_SERVER`) | サーバー応答モードのみ許可 |
 | Stratum | `1 <= stratum <= 15` (`NTP_MAX_VALID_STRATUM`) | Kiss-o'-Death (`0`) や未同期 (`16+`) を排除 |

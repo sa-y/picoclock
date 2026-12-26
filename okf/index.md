@@ -24,7 +24,7 @@ source_files: [src/app_config.h, src/epd_ssd1680.c, src/epd_ssd1680.h, src/graph
 - [clock-lifecycle-and-main-loop](./domain-rules/clock-lifecycle-and-main-loop.md) — 起動シーケンス、初回 NTP リトライループ、毎分メインループ
 - [runtime-config-validation-and-fallback](./domain-rules/runtime-config-validation-and-fallback.md) — 全 16 項目の検証ルールとデフォルト全量フォールバック
 - [epd-refresh-policy](./domain-rules/epd-refresh-policy.md) — 全画面/部分更新の判定、自己回復、基準 RAM 同期、即時スリープ
-- [ntp-sync-and-resync-policy](./domain-rules/ntp-sync-and-resync-policy.md) — クロック昇降圧、リトライ戦略、定期再同期、RTC ラッチ待ち
+- [ntp-sync-and-resync-policy](./domain-rules/ntp-sync-and-resync-policy.md) — クロック周波数切替、リトライ戦略、定期再同期、RTC ラッチ待ち
 - [ntp-packet-validation-and-era-conversion](./domain-rules/ntp-packet-validation-and-era-conversion.md) — NTP 送受信パケット検証と Era 0 / Era 1 時刻変換
 - [display-coordinate-and-ui-layout](./domain-rules/display-coordinate-and-ui-layout.md) — 論理→ネイティブ座標変換、180° 回転、ステータス/時計画面レイアウト
 

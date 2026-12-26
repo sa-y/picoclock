@@ -24,7 +24,7 @@ Waveshare Pico-ePaper-2.13（V4 / SSD1680）を SPI1 経由で制御し、全画
 | `EPD_PIN_RST` | `12` (`GP12`) | ハードウェアリセット（出力、初期 `1`） |
 | `EPD_PIN_BUSY` | `13` (`GP13`) | BUSY 入力（Low で完了、`GPIO_IRQ_LEVEL_LOW` 使用） |
 | `EPD_SPI_BAUDRATE` | `4000000` (4 MHz) | SPI ボーレート |
-| `EPD_BUSY_TIMEOUT_MS` | `10000` (10 秒) | BUSY 待機安全タイムアウト |
+| `EPD_BUSY_TIMEOUT_MS` | `10000` (10 秒) | BUSY 待機時の安全タイムアウト |
 
 ## 公開関数一覧
 
@@ -32,8 +32,8 @@ Waveshare Pico-ePaper-2.13（V4 / SSD1680）を SPI1 経由で制御し、全画
 | :--- | :--- |
 | `bool epd_init_full(void)` | GPIO/SPI を初期化（冪等）し、ハードウェアリセット＋ソフトウェアリセット＋パネル初期設定を行う。タイムアウト時は `false` |
 | `bool epd_display_full(const uint8_t *image)` | `4000` バイトのフレームバッファを BW RAM (`0x24`) と RED RAM (`0x26`) の両方に書き込み、全画面更新（`0xF7`）を実行する。`image == NULL` またはタイムアウト時は `false` |
-| `bool epd_display_partial(const uint8_t *image)` | 短いリセットパルスでスリープ復帰し、部分更新用ボーダー（`0x80`）・BW RAM (`0x24`) 書込・部分更新（`0xFF`）を実行する。`image == NULL` またはタイムアウト時は `false` |
-| `void epd_sleep(void)` | SSD1680 を Deep Sleep Mode 1（`0x10`, `0x01`）へ移行し、`power_sleep_ms(100)` 待機する。未初期化（`!s_hw_initialized`）時は即リターン |
+| `bool epd_display_partial(const uint8_t *image)` | 短いリセットパルスでスリープ復帰し、部分更新用ボーダー（`0x80`）の設定、BW RAM (`0x24`) への書き込み、および部分更新（`0xFF`）を実行する。`image == NULL` またはタイムアウト時は `false` |
+| `void epd_sleep(void)` | SSD1680 を Deep Sleep Mode 1（`0x10`, `0x01`）へ移行し、`power_sleep_ms(100)` で 100 ms 待機する。未初期化（`!s_hw_initialized`）時は即リターン |
 
 > 内部関数 `epd_hw_init()` は初回のみ GPIO / SPI / IRQ を初期化するが、2 回目以降の呼び出しでも毎回 `spi_set_baudrate(EPD_SPI_PORT, EPD_SPI_BAUDRATE)` を再実行し、システムクロック変更後の SPI 通信速度を保証する。
 

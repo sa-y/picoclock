@@ -18,13 +18,13 @@ lwIP の非同期 DNS 解決および UDP 受信コールバックと、メイ�
 | :--- | :--- | :--- |
 | `server_addr` | `ip_addr_t` | DNS 解決された NTP サーバーの IP アドレス。UDP 受信時の送信元 IP 照合にも使用 |
 | `pcb` | `struct udp_pcb *` | アクティブな lwIP UDP PCB。送受信完了・タイムアウト後に必ず `udp_remove()` して `NULL` 化 |
-| `active_gen` | `uint32_t` | 現在待機中の DNS クエリの世代 ID。待機外では `0` |
-| `tx_timestamp` | `uint8_t[8]` | 送信パケットの Transmit Timestamp（offset 40..47）に書き込んだ期待識別子 |
+| `active_gen` | `uint32_t` | 現在待機中の DNS クエリの世代 ID。待機中でないときは `0` |
+| `tx_timestamp` | `uint8_t[8]` | 送信パケットの Transmit Timestamp（オフセット 40..47）に書き込んだ照合用識別子 |
 | `dns_done` | `volatile bool` | DNS 解決（成功・失敗問わず）の完了フラグ |
 | `dns_ok` | `volatile bool` | DNS 解決成功フラグ |
 | `ntp_done` | `volatile bool` | 有効な NTP 応答パケットの受信完了フラグ |
 | `ntp_ok` | `volatile bool` | 有効な NTP 応答のパース成功フラグ |
-| `result` | `datetime_t` | パース済みのローカル時刻結果 |
+| `result` | `datetime_t` | パース済みのローカル時刻 |
 
 ## `ntp_dns_token_t` と静的リングバッファ
 
@@ -33,9 +33,9 @@ lwIP の非同期 DNS 解決および UDP 受信コールバックと、メイ�
 | `ntp_dns_token_t` | `struct { uint32_t gen; }` | `dns_gethostbyname()` のコールバック引数 `arg` に渡す世代トークン |
 | `s_dns_tokens` | `ntp_dns_token_t[NTP_MAX_ATTEMPTS]` | 動的確保を避けるための静的リングバッファ（デフォルト 3 要素） |
 | `s_dns_token_idx` | `size_t` | 次に割り当てるリングバッファのインデックス（`(idx + 1) % NTP_MAX_ATTEMPTS`） |
-| `s_dns_gen` | `uint32_t` | 単調増加する DNS 世代カウンタ。オーバーフローで `0` になった場合は `1` にスキップする |
+| `s_dns_gen` | `uint32_t` | 単調増加する DNS 世代カウンタ。オーバーフローで `0` になった場合は `0` を飛ばして `1` とする |
 
-> `s_dns_gen` は `build_client_timestamp()` にも渡され、NTP リクエストの `tx_timestamp` の上位 32 ビットへ XOR 混入される。
+> `s_dns_gen` は `build_client_timestamp()` にも渡され、NTP リクエストの `tx_timestamp` の上位 32 ビットに XOR で合成される。
 
 ## 関連概念
 - [ntp-client-api](../api-specs/ntp-client-api.md)

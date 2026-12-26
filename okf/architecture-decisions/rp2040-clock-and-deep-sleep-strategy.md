@@ -13,7 +13,7 @@ source_files: [src/power_mgmt.c, src/power_mgmt.h, src/epd_ssd1680.c, src/main.c
 
 ## 設計内容
 
-### 1. RTC クロック源の XOSC への付け替え
+### 1. RTC クロック源の XOSC への切り替え
 RP2040 のデフォルトでは `clk_rtc` が `PLL_USB` 由来のため、そのまま `pll_usb` を停止すると RTC が止まる。`power_init()` で `clk_rtc` を `XOSC / 256`（`12 MHz / 256 = 46,875 Hz`）へ切り替えることで、RTC の動作を維持したまま `clk_usb` および `pll_usb` を安全に停止できるようにする（`clk_adc` も常時停止）。
 
 ### 2. 12 MHz / 125 MHz の動的切替
@@ -22,7 +22,7 @@ RP2040 のデフォルトでは `clk_rtc` が `PLL_USB` 由来のため、その
 - `power_set_clock_normal()` でも `pll_init()` の前に必ず `clk_sys` を `clk_ref` へ退避し、PLL 再設定中の不正クロック供給を防ぐ。
 
 ### 3. ペリフェラルボーレート追従
-`clk_peri` が 12 MHz ↔ 125 MHz で変動するため、以下に依存するペリフェラルは追従再設定を行う。
+`clk_peri` が 12 MHz ↔ 125 MHz で変動するため、`clk_peri` に依存する以下のペリフェラルは追従して再設定を行う。
 - **SPI1（SSD1680）**: `epd_hw_init()` が呼び出しのたびに `spi_set_baudrate(EPD_SPI_PORT, EPD_SPI_BAUDRATE)`（4 MHz）を再実行する。
 - **UART stdio**: `LIB_PICO_STDIO_UART` 有効時、クロック切替・スリープ前に `uart_default_tx_wait_blocking()` で送信完了を待ち、切替後に `uart_set_baudrate(uart_default, PICO_DEFAULT_UART_BAUD_RATE)` を再設定する。
 

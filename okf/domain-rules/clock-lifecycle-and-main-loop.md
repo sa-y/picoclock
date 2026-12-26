@@ -20,7 +20,7 @@ source_files: [src/main.c, src/app_config.h]
 
 ## 初回 NTP 同期リトライループ
 `sync_ntp_datetime(&now) && apply_rtc_datetime(&now)` が成功するまでループする。
-- 失敗時、まだエラー画面を表示成功していない場合（`!sync_err_shown`）のみ、`"NTP Sync Failed"` / `"Retrying in <N>s"`（`<N> = NTP_INITIAL_RETRY_DELAY_MS / 1000`、デフォルト `30`）を全画面描画し、描画の成否を `sync_err_shown` に記録する。
+- 失敗時、まだエラー画面の表示に成功していない場合（`!sync_err_shown`）のみ、`"NTP Sync Failed"` / `"Retrying in <N>s"`（`<N> = NTP_INITIAL_RETRY_DELAY_MS / 1000`、デフォルト `30`）を全画面描画し、描画の成否を `sync_err_shown` に記録する。
   - エラー画面の全画面更新自体が失敗した場合は、次回ループで再描画を試みる。
   - すでにエラー画面を表示済みの場合は、パネル保護と省電力のため再描画しない。
 - `power_sleep_ms(NTP_INITIAL_RETRY_DELAY_MS)`（デフォルト 30 秒）でディープスリープ待機後に再試行する。
@@ -37,7 +37,7 @@ source_files: [src/main.c, src/app_config.h]
 2. `rtc_get_datetime(&now)` を呼ぶ。取得失敗時は `power_sleep_until_flag(&s_minute_tick)` で待機し、次ループへ。
 3. `is_same_minute(&now, &state.last_displayed)` が真なら `power_sleep_until_flag(&s_minute_tick)` で待機し、次ループへ。
 4. 分が進んでいたら、`state.minutes_until_resync > 0` の場合のみ 1 減算する。
-5. ブロッキングな NTP 通信より先に `update_clock_display(&state, &now, false)` を実行し、新分の時刻を遅滞なく表示する。
+5. ブロッキングな NTP 通信より先に `update_clock_display(&state, &now, false)` を実行し、新しい分の時刻を遅滞なく表示する。
 6. `resync_ntp_if_due(&state)` を実行し、再同期タイミングが到来していれば NTP 同期を行う。
 
 ## 関連概念

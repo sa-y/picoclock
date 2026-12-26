@@ -24,7 +24,7 @@ source_files: [src/runtime_config.h, src/runtime_config.c, src/app_config.h]
 | `ntp_resync_minutes` | `uint32_t` | `NTP_RESYNC_MINUTES` (`360`) | 通常時の NTP 再同期間隔（分） |
 | `ntp_resync_retry_minutes` | `uint32_t` | `NTP_RESYNC_RETRY_MINUTES` (`15`) | 定期再同期失敗時のリトライ間隔（分） |
 | `full_refresh_interval_minutes` | `uint16_t` | `FULL_REFRESH_INTERVAL_MINUTES` (`60`) | 毎時 0 分基準の全画面更新間隔（分） |
-| `epd_rotate_180` | `bool` | `(EPD_ROTATE_180 != 0)` (`false`) | 180° 上下反転表示フラグ |
+| `epd_rotate_180` | `bool` | `(EPD_ROTATE_180 != 0)` (`false`) | 180° 回転表示フラグ |
 
 ## `runtime_config_blob_t` との差異
 - バイナリ構造体の `full_refresh_interval_min` は、メモリモデルでは `full_refresh_interval_minutes` にリネームされる。
@@ -38,7 +38,7 @@ source_files: [src/runtime_config.h, src/runtime_config.c, src/app_config.h]
 | :--- | :--- | :--- | :--- |
 | `s_config` | `runtime_config_t` | ゼロ初期化 | アクティブな設定本体 |
 | `s_initialized` | `bool` | `false` | `runtime_config_init()` 実行済みフラグ |
-| `s_loaded_from_flash` | `bool` | `false` | Flash Blob からロード成功したかを示すフラグ |
+| `s_loaded_from_flash` | `bool` | `false` | Flash Blob からのロードに成功したかを示すフラグ |
 
 ## 関連概念
 - [runtime-config-blob](./runtime-config-blob.md)

@@ -31,7 +31,7 @@ use_full = force_full || state->needs_full_refresh || ((dt->min % full_refresh_i
 - これにより、以降の `epd_display_partial()` が差分更新を正しく実行し、残像を抑えることができる。
 
 ## パネル保護ルール（即時ディープスリープ）
-- `display_full_frame()` および `display_partial_frame()` は、描画完了の成否に関わらず直後に必ず `epd_sleep()` を呼び出し、SSD1680 を Deep Sleep Mode 1（コマンド `0x10`, データ `0x01`）へ移行したうえで `100 ms` 待機する。
+- `display_full_frame()` および `display_partial_frame()` は、描画の成否に関わらず直後に必ず `epd_sleep()` を呼び出し、SSD1680 を Deep Sleep Mode 1（コマンド `0x10`, データ `0x01`）へ移行したうえで `100 ms` 待機する。
 
 ## 関連概念
 - [epd-ssd1680-driver-api](../api-specs/epd-ssd1680-driver-api.md)

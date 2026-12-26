@@ -21,7 +21,7 @@ SSD1680 のリフレッシュ処理中に発生する数秒間の `BUSY` 待機�
    - 復帰後、必ず割り込みを無効化し、`cancel_alarm(alarm)` でタイマーを解除する。
 4. 最終的に `gpio_get(EPD_PIN_BUSY) == 0` の結果を戻り値として返す。
 
-### 生割り込みハンドラ (`epd_busy_irq_handler`)
+### Raw 割り込みハンドラ (`epd_busy_irq_handler`)
 - `gpio_add_raw_irq_handler()` で登録する。
 - `GPIO_IRQ_LEVEL_LOW` イベントを検知したら、**レベル割り込みの連続発火を防ぐため即座に自身を無効化**し、`gpio_acknowledge_irq()` で ACK したうえで `s_epd_wait_done = true` を設定する。
 

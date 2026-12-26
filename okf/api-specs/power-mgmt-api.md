@@ -16,8 +16,8 @@ RP2040 のクロック周波数切替（12 MHz XOSC / 125 MHz PLL_SYS）、未�
 | シグネチャ | 動作仕様 |
 | :--- | :--- |
 | `void power_init(void)` | `clk_adc` を停止し、`clk_rtc` のソースを `XOSC`（12 MHz / 256 = 46,875 Hz）へ切替。`!LIB_PICO_STDIO_USB` 時は `clk_usb` と `pll_usb` を停止。最後に `power_set_clock_low()` を呼ぶ |
-| `void power_set_clock_low(void)` | UART 送信完了待ち → `clk_sys` を `clk_ref`（12 MHz XOSC）へ切替 → `clk_peri` を `clk_sys` 追従（12 MHz）へ変更 → `pll_sys` 停止 → UART ボーレート再設定 |
-| `void power_set_clock_normal(void)` | UART 送信完了待ち → `clk_sys` を `clk_ref` へ切替 → `pll_init(pll_sys, ...)` で 125 MHz 起動 → `clk_sys` / `clk_peri` を `PLL_SYS`（`SYS_CLK_HZ`）へ切替 → UART ボーレート再設定 |
+| `void power_set_clock_low(void)` | UART 送信完了待ち → `clk_sys` を `clk_ref`（12 MHz XOSC）へ切替 → `clk_peri` のクロック源を `clk_sys`（12 MHz）へ変更 → `pll_sys` 停止 → UART ボーレート再設定 |
+| `void power_set_clock_normal(void)` | UART 送信完了待ち → `clk_sys` を `clk_ref` へ切替 → `pll_init(pll_sys, ...)` により 125 MHz で起動 → `clk_sys` / `clk_peri` を `PLL_SYS`（`SYS_CLK_HZ`）へ切替 → UART ボーレート再設定 |
 | `void power_sleep_until_flag(const volatile bool *flag)` | `*flag` が `true` になるまで、RTC クロックのみ維持してディープスリープ待機 |
 | `void power_sleep_until_io_or_timer(const volatile bool *flag)` | `*flag` が `true` になるまで、RTC / IO / PADS / システムタイマーを維持してディープスリープ待機 |
 | `void power_sleep_ms(uint32_t ms)` | 指定ミリ秒だけ RTC とシステムタイマーを維持してディープスリープ待機。`ms == 0` は即リターン |
